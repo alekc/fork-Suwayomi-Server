@@ -49,7 +49,13 @@ class CloudflareInterceptor(
         val originalResponse = chain.proceed(originalRequest)
 
         // Check if Cloudflare anti-bot is on
-        if (!(originalResponse.code in ERROR_CODES && originalResponse.header("Server") in SERVER_CHECK)) {
+        val isCloudflare = originalResponse.code in ERROR_CODES && originalResponse.header("Server") in SERVER_CHECK
+        // A site's own JSON error is not a challenge; the source handles
+        // it (Comix answers 403 missing_token, then fetches its key).
+        val isJsonError =
+            originalResponse.header("cf-mitigated") != "challenge" &&
+                originalResponse.body.contentType()?.subtype == "json"
+        if (!isCloudflare || isJsonError) {
             return originalResponse
         }
 

@@ -16,7 +16,7 @@ permissions:
 
 env:
   IMAGE: ghcr.io/alekc/suwayomi-engine
-  TAG: v2.4.2512-pr2580
+  TAG: v2.4.2512-pr2580-cf
 
 jobs:
   image:
@@ -61,4 +61,4 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.description=Suwayomi v2.4.2512 + PR 2580 (Comix WebView) + Uchiyomi dex2jar fix
+            org.opencontainers.image.description=Suwayomi v2.4.2512 + PR 2580 (Comix WebView) + JSON-403 Cloudflare fix + Uchiyomi dex2jar fix
