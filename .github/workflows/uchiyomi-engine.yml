@@ -1,0 +1,64 @@
+name: Uchiyomi engine image
+
+on:
+  push:
+    branches: [comix]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+concurrency:
+  group: uchiyomi-engine
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/alekc/suwayomi-engine
+  TAG: v2.4.2512-pr2580
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The revision in the jar's version is the commit count.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Build the server jar
+        run: |
+          mkdir -p ~/.gradle
+          cp .github/runner-files/ci-gradle.properties ~/.gradle/gradle.properties
+          ./gradlew :server:shadowJar --stacktrace
+          cp server/build/*.jar docker/uchiyomi-engine/engine.jar
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: docker/uchiyomi-engine
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ env.TAG }}
+            ${{ env.IMAGE }}:${{ env.TAG }}-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.description=Suwayomi v2.4.2512 + PR 2580 (Comix WebView) + Uchiyomi dex2jar fix
